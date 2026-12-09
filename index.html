@@ -250,6 +250,13 @@ h3{font:600 19px/1.3 Kanit,var(--th);margin:0 0 6px}
 .lgs button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;font:500 14px/1 var(--th);cursor:pointer}
 .lgs button[aria-pressed=true]{background:#fff;color:#7a0d1c;border-color:#fff}
 .lgs button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.ofl{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px 8px;padding:8px 16px 0;background:var(--redbg)}
+.ofl[hidden]{display:none}
+.ofl button,.ofl a{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;font:500 13px/1 var(--th);text-decoration:none;cursor:pointer}
+.ofl button[hidden]{display:none}
+.ofl button:focus-visible,.ofl a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.ofl span{flex-basis:100%;text-align:right;color:#fff;font-size:12.5px;line-height:1.4;opacity:.9}
+.ofl span:empty{display:none}
 html[lang=en] .zh::after{content:"Enlarge for driver"}
 html[lang=zh-CN] .zh::after{content:"放大给司机看"}
 html[lang=zh-CN]{--th:"PingFang SC","Microsoft YaHei","Noto Sans SC","Hiragino Sans GB","Source Han Sans SC",sans-serif}
@@ -257,6 +264,7 @@ html[lang=zh-CN]{--th:"PingFang SC","Microsoft YaHei","Noto Sans SC","Hiragino S
 </head>
 <body>
 <div class="lgs" role="group" aria-label="ภาษา · Language · 语言"><button type="button" data-l="th" lang="th" aria-pressed="true">ไทย</button><button type="button" data-l="en" lang="en" aria-pressed="false">English</button><button type="button" data-l="zh" lang="zh-CN" aria-pressed="false">中文</button></div>
+<div class="ofl" id="ofl"><button type="button" id="ofb" hidden></button><a id="ofd" href="offline.html" download="shanghai-plan-offline.html"></a><span id="ofs" role="status"></span></div>
 <div id="app"></div>
 <template id="L-th">
 <header class="hero">
@@ -1644,6 +1652,9 @@ if(location.hash.length>1)fop(decodeURIComponent(location.hash.slice(1)));
 <script>
 (()=>{const T={th:['th','แพลนเซี่ยงไฮ้ ฉบับแก้ไข'],en:['en','Shanghai Plan · Revised'],zh:['zh-CN','上海行程 · 修订版']};
 const app=document.getElementById('app');let ac=null,curL=null;
+const OT={th:['บันทึกไว้ดูออฟไลน์','ดาวน์โหลดเป็นไฟล์','กำลังบันทึก…','บันทึกแล้ว เปิดลิงก์นี้ได้แม้ไม่มีเน็ต','บันทึกไม่สำเร็จ ใช้ปุ่มดาวน์โหลดเป็นไฟล์แทน'],en:['Save for offline','Download as a file','Saving…','Saved. This link now opens without internet','Could not save. Use Download as a file instead'],zh:['保存以便离线查看','下载为文件','正在保存…','已保存，没有网络也能打开此链接','保存失败，请改用“下载为文件”']};
+let os=0;const ofb=document.getElementById('ofb'),ofd=document.getElementById('ofd'),ofs=document.getElementById('ofs');
+const otx=()=>{const t=OT[curL]||OT.th;ofb.textContent=t[0];ofd.textContent=t[1];ofs.textContent=os?t[os+1]:''};
 const show=(l,keep)=>{if(!T[l])l='th';let aid=null,dy=0;
  if(keep&&curL&&window.scrollY>40){for(const e of app.querySelectorAll('section[id],li.row[id]')){const r=e.getBoundingClientRect();if(r.top<=120){aid=e.id;dy=r.top}}}
  if(ac)ac.abort();ac=new AbortController();window.__sig=ac.signal;
@@ -1652,11 +1663,17 @@ const show=(l,keep)=>{if(!T[l])l='th';let aid=null,dy=0;
  document.documentElement.lang=T[l][0];document.title=T[l][1];
  const s=document.createElement('script');s.textContent='(()=>{'+code+'\n})()';document.body.appendChild(s);s.remove();
  document.querySelectorAll('.lgs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===l)));
- curL=l;try{localStorage.setItem('sh26lang',l)}catch(e){}
+ curL=l;otx();try{localStorage.setItem('sh26lang',l)}catch(e){}
  if(aid){const e=document.getElementById(aid);if(e)window.scrollBy(0,e.getBoundingClientRect().top-dy)}};
 const h=location.hash.slice(1);let l0=null;
 if(T[h])l0=h;else{try{l0=localStorage.getItem('sh26lang')}catch(e){}}
 show(l0||'th');
+if(window.__IM)document.getElementById('ofl').hidden=true;
+else{let top=false;try{top=window.top===window}catch(e){}
+ if(!top)document.getElementById('ofl').hidden=true;
+ if(top&&'serviceWorker'in navigator&&/^https?:$/.test(location.protocol)){ofb.hidden=false;
+  const reg=()=>{os=1;otx();navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{os=2;otx()}).catch(()=>{os=3;otx()})};
+  ofb.addEventListener('click',reg);navigator.serviceWorker.getRegistration().then(r=>{if(r)reg()}).catch(()=>{})}}
 if(h&&!T[h]){const e=document.getElementById(h);if(e)e.scrollIntoView()}
 document.querySelector('.lgs').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(b&&b.dataset.l!==curL)show(b.dataset.l,true)});
 window.addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(T[k]&&k!==curL)show(k,true)});
